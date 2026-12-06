@@ -360,6 +360,27 @@ fmt.Printf("Email: %s\n", claims.Email)
 fmt.Printf("Organization: %s\n", claims.Owner)
 ```
 
+### Verify the MCP gateway identity token
+
+When an MCP server in Casdoor has an identity header configured (e.g. `X-Casdoor-Identity`), the Casdoor MCP gateway attaches a short-lived JWT describing the caller to every request it forwards. Verify it with the certificate of the MCP server's application, and pass the MCP server's URL as the audience:
+
+```go
+claims, err := casdoorsdk.ParseMcpIdentityToken(r.Header.Get("X-Casdoor-Identity"), "https://mcp.example.com/mcp")
+if err != nil {
+    http.Error(w, err.Error(), http.StatusUnauthorized)
+    return
+}
+
+fmt.Printf("User: %s\n", claims.Subject)
+fmt.Printf("Tool: %s, trace: %s\n", claims.Tool, claims.TraceId)
+fmt.Printf("Groups: %v, roles: %v\n", claims.Groups, claims.Roles)
+if claims.Act != nil {
+    fmt.Printf("Acting agent: %s (%s)\n", claims.Act.Agent, claims.Act.ClientId)
+}
+```
+
+A leading `Bearer ` is accepted, so the value of an `Authorization` header can be passed as is. The token is rejected if its signature is invalid, it has expired, its `tokenType` is not `mcp-identity`, or the audience doesn't match.
+
 ## 📦 Resource Management
 
 The SDK provides comprehensive APIs to manage various resources in Casdoor.

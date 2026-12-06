@@ -43,20 +43,7 @@ func (c Claims) IsRefreshToken() bool {
 }
 
 func (c *Client) ParseJwtToken(token string) (*Claims, error) {
-	t, err := jwt.ParseWithClaims(token, &Claims{}, func(token *jwt.Token) (interface{}, error) {
-		switch token.Method.Alg() {
-		case jwt.SigningMethodES256.Alg():
-			return jwt.ParseECPublicKeyFromPEM([]byte(c.Certificate))
-		case jwt.SigningMethodES512.Alg():
-			return jwt.ParseECPublicKeyFromPEM([]byte(c.Certificate))
-		case jwt.SigningMethodRS256.Alg():
-			return jwt.ParseRSAPublicKeyFromPEM([]byte(c.Certificate))
-		case jwt.SigningMethodRS512.Alg():
-			return jwt.ParseRSAPublicKeyFromPEM([]byte(c.Certificate))
-		default:
-			return nil, fmt.Errorf("unsupported signing method: %v", token.Header["alg"])
-		}
-	})
+	t, err := jwt.ParseWithClaims(token, &Claims{}, c.getJwtPublicKey)
 
 	if t != nil {
 		if claims, ok := t.Claims.(*Claims); ok && t.Valid {
@@ -65,4 +52,19 @@ func (c *Client) ParseJwtToken(token string) (*Claims, error) {
 	}
 
 	return nil, err
+}
+
+func (c *Client) getJwtPublicKey(token *jwt.Token) (interface{}, error) {
+	switch token.Method.Alg() {
+	case jwt.SigningMethodES256.Alg():
+		return jwt.ParseECPublicKeyFromPEM([]byte(c.Certificate))
+	case jwt.SigningMethodES512.Alg():
+		return jwt.ParseECPublicKeyFromPEM([]byte(c.Certificate))
+	case jwt.SigningMethodRS256.Alg():
+		return jwt.ParseRSAPublicKeyFromPEM([]byte(c.Certificate))
+	case jwt.SigningMethodRS512.Alg():
+		return jwt.ParseRSAPublicKeyFromPEM([]byte(c.Certificate))
+	default:
+		return nil, fmt.Errorf("unsupported signing method: %v", token.Header["alg"])
+	}
 }
