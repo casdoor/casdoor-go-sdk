@@ -61,6 +61,9 @@ func (c *Client) getJwtPublicKey(token *jwt.Token) (interface{}, error) {
 	case jwt.SigningMethodRS256.Alg(), jwt.SigningMethodRS384.Alg(), jwt.SigningMethodRS512.Alg():
 		return jwt.ParseRSAPublicKeyFromPEM([]byte(c.Certificate))
 	default:
+		if isPqcAlgorithm(token.Method.Alg()) {
+			return parsePqcPublicKey(c.Certificate, token.Method.Alg())
+		}
 		return nil, fmt.Errorf("unsupported signing method: %v", token.Header["alg"])
 	}
 }
